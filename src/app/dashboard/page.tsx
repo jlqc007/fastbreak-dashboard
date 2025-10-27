@@ -1,33 +1,47 @@
-// src/app/dashboard/page.tsx
-
 import { createServerClientWrapper } from '@/lib/supabase/server'
-import type { Database } from '@/types/supabase'
 import { Card } from '@/components/ui/card'
+import Link from 'next/link'
+import { deleteEvent } from '@/actions/events'
 
 export default async function DashboardPage() {
   const supabase = createServerClientWrapper()
-
-  const { data: events, error } = await supabase.from('events').select('*')
-
-  if (error) {
-    console.error('Error fetching events:', error.message)
-    return <div className="text-red-500">Failed to load events.</div>
-  }
-
-  if (!events || events.length === 0) {
-    return <div className="text-gray-500">No events yet.</div>
-  }
+  const { data: events } = await supabase.from('events').select('*')
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 p-4">
-      {events.map((event) => (
-        <Card key={event.id} className="p-4 shadow-md">
-          <h2 className="text-xl font-semibold">{event.name}</h2>
-          <p className="text-sm text-gray-600">{event.sport}</p>
-          <p className="text-sm">{event.description}</p>
-          <p className="text-xs text-gray-500">{new Date(event.date).toLocaleDateString()}</p>
-        </Card>
-      ))}
+    <div className="p-6">
+      <h1 className="text-2xl font-bold mb-4">My Events</h1>
+      <Link
+        href="/dashboard/create"
+        className="inline-block mb-4 px-4 py-2 bg-blue-600 text-white rounded"
+      >
+        Create Event
+      </Link>
+      {events && events.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4">
+          {events.map((event) => (
+            <form
+              key={event.id}
+              action={deleteEvent}
+              className="flex items-center gap-4"
+            >
+              <input type="hidden" name="id" value={event.id} />
+              <Card className="flex-1 p-4">
+                <h2 className="text-lg font-semibold">{event.name}</h2>
+                <p className="text-sm text-gray-600">{event.description}</p>
+                <p className="text-sm">{event.date}</p>
+              </Card>
+              <button
+                type="submit"
+                className="px-3 py-1 text-sm bg-red-500 text-white rounded"
+              >
+                Delete
+              </button>
+            </form>
+          ))}
+        </div>
+      ) : (
+        <p className="text-gray-500">No events yet.</p>
+      )}
     </div>
   )
 }
